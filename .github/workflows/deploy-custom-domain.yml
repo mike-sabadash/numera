@@ -17,7 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOMAIN: numera.rechord.online
-      HOST: 213.182.208.29
+      HOST: ${{ secrets.VPS_DEPLOY_HOST }}
+      VPS_DEPLOY_KNOWN_HOSTS: ${{ secrets.VPS_DEPLOY_KNOWN_HOSTS }}
       SSH_KEY: ${{ secrets.NUMERA_SERVER_SSH_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -27,11 +28,15 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/numera
           chmod 600 ~/.ssh/numera
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          test -n "$HOST" && test -n "$VPS_DEPLOY_KNOWN_HOSTS" || {
+            echo "VPS deploy host or pinned host keys are missing" >&2
+            exit 1
+          }
+          printf '%s\n' "$VPS_DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Deploy NUMERA only
         run: |
-          rsync -az --delete --exclude .git --exclude .github -e "ssh -i ~/.ssh/numera -o IdentitiesOnly=yes" ./ root@$HOST:/var/www/numera/
-          ssh -i ~/.ssh/numera -o IdentitiesOnly=yes root@$HOST 'bash -s' <<'REMOTE'
+          rsync -az --delete --exclude .git --exclude .github -e "ssh -i ~/.ssh/numera -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" ./ "root@$HOST":/var/www/numera/
+          ssh -i ~/.ssh/numera -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes root@$HOST 'bash -s' <<'REMOTE'
           set -e
           domain=numera.rechord.online
           cat >/etc/nginx/sites-available/$domain <<'NGINX'
