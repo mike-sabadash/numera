@@ -5,7 +5,9 @@
 'use strict';
 const $=id=>document.getElementById(id),c=$('field'),ctx=c.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stage=0,method=0,signal=42,lottery=0,w=0,h=0,mouse=null,ripples=[],last=0;
-const dots=Array.from({length:85},(_,i)=>({a:i*2.399963,r:Math.sqrt((i+1)/85),x:0,y:0})),chosen=[3,14,25,36,47,58],logo=[[7,7],[7,21],[7,35],[16,16],[26,26],[35,7],[35,21],[35,35]];
+const dots=Array.from({length:85},(_,i)=>({a:i*2.399963,r:Math.sqrt((i+1)/85),x:0,y:0})),logo=[[7,7],[7,21],[7,35],[16,16],[26,26],[35,7],[35,21],[35,35]];
+let chosen=[];
+function randomizeShape(){const previous=chosen.slice().sort((a,b)=>a-b).join(',');do{const pool=Array.from({length:dots.length},(_,i)=>i);chosen=Array.from({length:6},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}while(chosen.slice().sort((a,b)=>a-b).join(',')===previous);}
 function numbers(){return Array.from({length:6},(_,i)=>1+(signal*7+i*13+method*9+lottery*11)%49).sort((a,b)=>a-b)}
 function resize(){const b=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=b.width;h=b.height;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0)}
 new ResizeObserver(resize).observe(c);resize();
@@ -19,5 +21,5 @@ dots.forEach((p,i)=>{const a=p.a+(reduced?0:t*.000045)+(stage===1?method*.3:0),r
 if(stage===0){const s=R/30,L=logo.map(p=>({x:x+(p[0]-21)*s,y:y+(p[1]-21)*s}));for(const [a,b] of [[2,0],[0,3],[3,4],[4,7],[7,5]])line(L[a],L[b]);L.forEach(p=>dot(p.x,p.y,3.8,1))}if(stage===3){const ns=numbers();chosen.forEach((i,j)=>{if(j)line(dots[chosen[j-1]],dots[i]);ctx.fillStyle='#e6e3db';ctx.font='13px system-ui';ctx.fillText(String(ns[j]).padStart(2,'0'),dots[i].x+8,dots[i].y-8)})}}
 requestAnimationFrame(frame);
 function render(){const titles=['У каждого числа есть своя история','Выбери свой метод','Оставь свой сигнал','Твоя комбинация'],subs=['Начни с собственной комбинации','Три способа построения комбинации','Коснись поля или измени сигнал','Твой персональный числовой узор'];$('step').textContent='0'+(stage+1)+' / 04 — '+['DRAW','METHOD','SIGNAL','REVEAL'][stage];$('title').textContent=titles[stage];$('subtitle').textContent=subs[stage];$('next').textContent=['Собрать комбинацию →','Продолжить →','Сформировать комбинацию →','Начать заново ↻'][stage];const el=$('controls');el.replaceChildren();if(stage===0){const s=document.createElement('select');s.setAttribute('aria-label','Демонстрационная лотерея');['Демо-тираж A · 6 из 49','Демо-тираж B · 6 из 49'].forEach((v,i)=>s.add(new Option(v,i)));s.value=lottery;s.onchange=()=>lottery=Number(s.value);el.append(s)}if(stage===1)['Numerology','Cosmos','Synchronicity'].forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.classList.toggle('active',method===i);b.setAttribute('aria-pressed',method===i);b.onclick=()=>{method=i;render()};el.append(b)});if(stage===2){el.innerHTML='<label for="signal">PERSONAL SIGNAL — <span id="value"></span></label><input id="signal" type="range" min="1" max="100">';$('signal').value=signal;$('value').textContent=signal;$('signal').oninput=e=>{$('value').textContent=signal=Number(e.target.value)}}if(stage===3){const n=document.createElement('div');n.id='numbers';n.textContent=numbers().map(n=>String(n).padStart(2,'0')).join(' · ');el.append(n)}}
-$('next').onclick=()=>{stage=(stage+1)%4;render()};render();
+$('next').onclick=()=>{stage=(stage+1)%4;if(stage===3)randomizeShape();render()};render();
 </script></html>
